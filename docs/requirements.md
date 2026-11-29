@@ -30,8 +30,6 @@ Omar R7 13-15 → Unavailable (night of the 13th).
 
 Nora R7 14-16 → Accepted (no shared night).
 
-R8 is already booked for 20-22 November (nights of the 20th and 21st):
-
 Ali R8 18-20 → Accepted (no shared night).
 
 Vali R8 21-23 → Unavailable (night of the 21st).
@@ -59,7 +57,3 @@ Proof: Maya cancels R101: True (Cancel first looks R101 up by its id with Reserv
 ## R6 · Failed message
 
 If the confirmation cannot be sent, the booking stays saved and Accepted, and the failure is reported.
-
-Check: the mail server is down and Maya books R7 for 12-14 November → Accepted R101, notification failed, 1 reservation saved.
-
-Proof: test_a_failed_confirmation_keeps_the_booking ... ok

@@ -26,7 +26,7 @@ Expected:
 ## 2. Maya books R7 for 12–14 Nov ✓
 
 ```text
-curl -s -w "\n%{http_code}\n" -X POST -H "Content-Type: application/json" --data "@docs/requests/maya-r7.json" http://localhost:5080/reservations
+curl.exe -s -w "\n%{http_code}\n" -X POST -H "Content-Type: application/json" --data "@docs/requests/maya-r7.json" http://localhost:5080/reservations
 ```
 
 Expected:
