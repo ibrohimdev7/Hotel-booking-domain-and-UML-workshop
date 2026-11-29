@@ -121,3 +121,8 @@ Booking never reads the cache: POST and DELETE always ask PostgreSQL, the source
 # P09 design notes
 
 # P10 design notes
+
+# P11 design notes
+
+- Step 1 test: the same booking sent twice with Idempotency-Key k-7f3a must get 201 both times with the same body and leave one reservation; today the retry gets 409 Unavailable for Maya's own room.
+- Step 4: a duplicate-key error (SQLSTATE 23505) on idempotency_keys now means "this request is a retry": nothing is booked, and the answer is read from the row stored under the key.
