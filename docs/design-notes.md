@@ -119,3 +119,5 @@ Booking never reads the cache: POST and DELETE always ask PostgreSQL, the source
 - Stale result: before invalidation a search right after Maya's booking still listed R7; after it, every booking and cancel raises availability:version and the next search shows only R8.
 
 # P09 design notes
+
+# P10 design notes

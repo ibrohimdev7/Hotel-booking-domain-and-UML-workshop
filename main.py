@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from hotel_booking.api import CountingReservationStore, Stats, create_app
 from hotel_booking.api_cache import AvailabilityCache, RedisKeyValueStore
-from hotel_booking.notifications.internal import EmailNotificationSender
+from hotel_booking.notifications.internal import EmailNotificationSender, QueuedNotificationSender
 from hotel_booking.reservations import BookingResult, BookingService, DateRange, Guest
 from hotel_booking.reservations.internal import InMemoryReservationStore, PostgresReservationStore
 from hotel_booking.rooms import Room
@@ -92,7 +92,14 @@ def run_api() -> None:
     # (HOTEL_DB_PORT and HOTEL_REDIS_PORT only if 5432 or 6379 is taken).
     engine = create_engine(f"postgresql+psycopg://hotel:hotel@localhost:{os.getenv('HOTEL_DB_PORT', '5432')}/hotel")
     rooms = PostgresRoomCatalog(engine).all()
-    email = EmailNotificationSender()
+    # P10: the mail server is slow, and the booking no longer waits for it. HOTEL_EMAIL_SECONDS
+    # makes the sender as slow as a real one; the queue is what keeps that out of the request.
+    email = EmailNotificationSender(send_seconds=float(os.getenv("HOTEL_EMAIL_SECONDS", "0")))
+    notifications = QueuedNotificationSender(
+        email,
+        capacity=int(os.getenv("HOTEL_QUEUE_CAPACITY", "10")),
+        workers=int(os.getenv("HOTEL_WORKERS", "1")),
+    )
     stats = Stats()
     redis = Redis(host="localhost", port=int(os.getenv("HOTEL_REDIS_PORT", "6379")), decode_responses=True)
     redis.ping()  # stop here if Redis is not running
@@ -105,12 +112,19 @@ def run_api() -> None:
         # One request: a fresh store over its own session, counted for GET /stats; save what changed at the end.
         with Session(engine) as session:
             store = PostgresReservationStore(session, rooms)
-            yield BookingService(rooms, CountingReservationStore(store, stats), email, slow_step_seconds=slow_step)
+            yield BookingService(rooms, CountingReservationStore(store, stats), notifications, slow_step_seconds=slow_step)
             store.save_changes()
 
-    # Step 4 starts a second instance with HOTEL_PORT=5081, against the same database.
-    uvicorn.run(create_app(rooms, unit_of_work, stats, cache),
-                host="localhost", port=int(os.getenv("HOTEL_PORT", "5080")))
+    # Step 4 of P09 starts a second instance with HOTEL_PORT=5081, against the same database.
+    try:
+        uvicorn.run(create_app(rooms, unit_of_work, stats, cache, notifications.counts),
+                    host="localhost", port=int(os.getenv("HOTEL_PORT", "5080")))
+    finally:
+        # P10 Step 6: drain the queue before the worker stops, so a polite shutdown owes nobody
+        # an email. Nothing here helps with kill -9: see docs/queue-trace.md.
+        print("Draining the notification queue...")
+        notifications.close(drain=True)
+        print(f"Notification worker stopped. {notifications.counts()}")
 
 
 if __name__ == "__main__":
