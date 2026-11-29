@@ -117,3 +117,5 @@ Booking never reads the cache: POST and DELETE always ask PostgreSQL, the source
 - Checks: 17 green: 14 tests (8 behaviour + 6 API) and `lint-imports`: 3 kept, 0 broken.
 - Measurements: 1,000 searches for 12–14 Nov cost 2,000 database queries without the cache (p95 3.3 ms) and 2 with it (999 hits, p95 1.5 ms).
 - Stale result: before invalidation a search right after Maya's booking still listed R7; after it, every booking and cancel raises availability:version and the next search shows only R8.
+
+# P09 design notes
